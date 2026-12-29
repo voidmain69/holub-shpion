@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Голуб-шпигун</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231b2431'/%3E%3Cellipse cx='15' cy='19' rx='9' ry='7' fill='%2393a0b0'/%3E%3Ccircle cx='21' cy='11' r='5' fill='%233d8f7c'/%3E%3Cpath d='M25 10l5 2-5 2z' fill='%23f2c14e'/%3E%3Crect x='18' y='8.500' width='8' height='3' fill='%23111'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="/src/style.css">
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="boot">Голуби вдягають окуляри…</div>
+
+<main id="lobby" hidden>
+  <header><h1>Голуб-шпигун</h1><p>Вистежуй, злітай, стріляй з-за рогу. І не пропусти бабусю із зерном.</p></header>
+  <section class="agent">
+    <label class="field"><span>Позивний</span><input id="name" maxlength="16" autocomplete="off" spellcheck="false"></label>
+    <div class="field"><span>Герой</span><div id="heroes" class="chips" role="group" aria-label="Герой"></div><div id="cls" aria-live="polite"></div></div>
+    <div class="field"><span>Пір’я</span><div id="skins" class="chips" role="group" aria-label="Колір пір’я"></div></div>
+    <div class="field"><span>Капелюх</span><div id="hats" class="chips" role="group" aria-label="Капелюх"></div></div>
+  </section>
+  <nav class="tabs" role="tablist"><button role="tab" data-tab="rooms" aria-selected="true">Кімнати</button><button role="tab" data-tab="make" aria-selected="false">Створити</button><button role="tab" data-tab="code" aria-selected="false">За кодом</button><button role="tab" data-tab="help" aria-selected="false">Як грати</button></nav>
+  <section data-pane="rooms"><ul id="rooms"></ul></section>
+  <form data-pane="make" id="make" hidden>
+    <label class="field"><span>Назва кімнати</span><input id="mTitle" maxlength="24" autocomplete="off" placeholder="Явка на даху"></label>
+    <div class="field"><span>Режим</span><div class="chips" id="mMode"></div><small id="mModeI"></small></div>
+    <label class="field"><span>Гравців, не більше: <b id="mMaxV">8</b></span><input id="mMax" type="range" min="2" max="16" value="8"></label>
+    <div class="field" id="mMinF"><span>Тривалість раунду</span><div class="chips" id="mMin"></div></div>
+    <label class="field"><span>Боти на вільних місцях: <b id="mBotsV">3</b></span><input id="mBots" type="range" min="0" max="8" value="3"></label>
+    <div class="field"><span>Доступ</span><div class="chips" id="mSecret"></div></div>
+    <button class="go">Створити кімнату</button>
+  </form>
+  <form data-pane="code" id="byCode" hidden>
+    <label class="field"><span>Код кімнати</span><input id="code" maxlength="5" autocomplete="off" spellcheck="false" placeholder="5 символів"></label><button class="go">Приєднатися</button>
+  </form>
+  <section data-pane="help" hidden class="help"></section>
+  <p id="err" role="alert"></p>
+  <footer><button type="button" id="oMenu">Налаштування</button><span id="gpu"></span></footer>
+</main>
+
+<div id="hud" hidden>
+  <div id="splat"></div><div id="vig"></div><div id="scope"></div>
+  <canvas id="map" width="176" height="176"></canvas><div id="place"></div>
+  <div id="top"><div id="clock"></div><div id="rank"></div></div>
+  <div id="feed"><b></b><span></span><i><em></em></i></div>
+  <div id="log"></div><div id="talk"></div>
+  <div id="cross"><i></i><i></i><i></i><i></i><u></u></div><div id="hitm"></div><div id="who"></div><div id="dirs"></div>
+  <div id="prompt"><kbd data-key="use">E</kbd><span></span><i><em></em></i></div>
+  <div id="marks"></div><div id="nums"></div>
+  <div id="bars"><div class="bar hp"><span>Здоров’я</span><i><em></em></i><b></b></div><div class="bar ar"><span>Броня</span><i><em></em></i><b></b></div><div class="bar st"><span>Сили</span><i><em></em></i><b></b></div></div>
+  <div id="gun"><div id="slots"></div><div id="ammo"><b></b><span></span></div><div id="kit"></div></div>
+  <div id="note"></div><div id="toast"></div>
+  <div id="dead" hidden><h2></h2><p></p></div>
+  <div id="fps"></div>
+</div>
+<div id="tune" class="over" hidden><div class="sheet"><h2>Тюнінг зброї</h2><p id="tInfo"></p><div id="tGuns" class="chips"></div><div id="tMods"></div><p class="hint">Клавіші <kbd data-key="tune">T</kbd> або <kbd>Esc</kbd> закривають. Гра не зупиняється.</p></div></div>
+<div id="score" class="over" hidden><div class="sheet"><h2></h2><p></p><table><thead><tr><th>Місце<th>Голуб<th>Клас<th>Вбивства<th>Смерті</thead><tbody></tbody></table></div></div>
+<div id="pause" class="over" role="dialog" aria-labelledby="mHead" hidden><div class="menu">
+  <aside>
+    <h2 id="mHead">Пауза</h2><p id="pRoom" class="ingame"></p>
+    <button class="go ingame" id="resume">Грати</button>
+    <nav id="mNav" role="tablist" aria-label="Розділи"><button role="tab" data-m="main">Гра</button><button role="tab" data-m="keys">Керування</button><button role="tab" data-m="voice" class="ingame">Голос</button><button role="tab" data-m="help">Як грати</button></nav>
+    <div class="exit"><button id="swap" class="ingame" hidden>Перейти до іншої зграї</button><button id="copy" class="ingame">Запросити друзів</button><button id="leave" class="ingame">Вийти з кімнати</button><button id="mDone" class="go inlobby">Готово</button></div>
+  </aside>
+  <div class="pane" data-mp="main">
+    <label class="set"><span>Чутливість миші</span><input id="sens" type="range" min="0.3" max="2.5" step="0.05"><output for="sens"></output></label>
+    <label class="set"><span>Гучність гри</span><input id="vol" type="range" min="0" max="1" step="0.05"><output for="vol"></output></label>
+    <div class="set wide"><span>Графіка</span><div class="seg" id="quality" role="group" aria-label="Графіка"></div></div>
+    <p class="hint" id="qNote" role="status"></p>
+  </div>
+  <div class="pane" data-mp="keys" hidden><div class="khead"><p id="kNote" role="status"></p><button type="button" id="kReset">Скинути</button></div><div id="kList"></div></div>
+  <div class="pane" data-mp="voice" hidden>
+    <div class="set wide"><span>Мікрофон</span><div><button type="button" id="vMic"></button></div></div>
+    <p class="hint" id="vNote" role="status"></p>
+    <div class="set wide"><span>Режим</span><div class="seg" id="vModes" role="group" aria-label="Режим голосового чату"></div></div>
+    <label class="set"><span>Гучність голосів</span><input id="vVol" type="range" min="0" max="2" step="0.05"><output for="vVol"></output></label>
+    <h3>Гравці в кімнаті</h3><div id="vWho"></div>
+  </div>
+  <div class="pane help" data-mp="help" hidden></div>
+</div></div>
+<script type="module" src="/src/main.js"></script>
+</body></html>
