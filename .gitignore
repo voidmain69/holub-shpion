@@ -4,3 +4,9 @@ tools/cloudflared/
 *.pem
 .env*
 duckdns.txt
+# вихідні файли моделей реалістичної версії: важкі, для гри не потрібні
+/realist/*
+!/realist/game/
+!/realist/tools/
+/realist/tools/*
+!/realist/tools/bake-*.mjs

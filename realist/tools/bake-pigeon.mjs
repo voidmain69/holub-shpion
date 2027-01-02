@@ -1,0 +1,3 @@
+// pigeon/a (kenchoo, CC-BY 4.0) → public/pigeon.glb
+import { NodeIO } from '@gltf-transform/core'; import { ALL_EXTENSIONS } from '@gltf-transform/extensions'; import { prune, dedup, textureCompress, resample } from '@gltf-transform/functions'; import sharp from 'sharp'; import fs from 'node:fs';
+const io=new NodeIO().registerExtensions(ALL_EXTENSIONS),d=await io.read('pigeon/a/scene.gltf');await d.transform(resample(),prune(),dedup(),textureCompress({encoder:sharp,targetFormat:'webp',quality:88,resize:[2048,2048]}));await io.write('public/pigeon.glb',d);console.log((fs.statSync('public/pigeon.glb').size/1e6).toFixed(2)+' MB');

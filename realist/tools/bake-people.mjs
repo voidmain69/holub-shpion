@@ -1,0 +1,9 @@
+// бабуся й дід: форми з people-shape.js → спрощені сітки в одному файлі
+globalThis.self ??= globalThis; import fs from 'node:fs'; import { MeshoptSimplifier as S } from 'meshoptimizer'; await S.ready;
+const { granny, grandpa } = await import('../game/src/people-shape.js'); const J = [], B = []; let off = 0;
+for (const f of [granny, grandpa]) { const m = f(), o = { sh: m.sh, hd: m.hd }; for (const k of ['body', 'arm', 'head']) {
+  const g = m[k], P = g.attributes.position.array, N = g.attributes.normal.array, C = g.attributes.color.array, n0 = P.length / 3, A = new Float32Array(n0 * 6); for (let i = 0; i < n0; i++) for (let c = 0; c < 3; c++) { A[i * 6 + c] = N[i * 3 + c]; A[i * 6 + 3 + c] = C[i * 4 + c] / 255; }
+  const [I] = S.simplifyWithAttributes(new Uint32Array(g.index.array), P, 3, A, 6, [0.35, 0.35, 0.35, 0.8, 0.8, 0.8], null, k === 'body' ? 15000 : 3000, k === 'head' ? 0.006 : 0.004), [map, n] = S.compactMesh(I), p = new Int16Array(n * 4), q = new Int8Array(n * 4), c = new Uint8Array(n * 4);
+  for (let i = 0; i < n0; i++) { const t = map[i]; if (t === 0xffffffff) continue; for (let a = 0; a < 3; a++) { p[t * 4 + a] = Math.round(P[i * 3 + a] * 5000); q[t * 4 + a] = Math.round(N[i * 3 + a] * 127); c[t * 4 + a] = C[i * 4 + a]; } c[t * 4 + 3] = 255; }
+  console.log(k, g.index.count / 3, '→', I.length / 3, 'трик', n, 'верш'); o[k] = { n, i: I.length, off }; for (const a of [p, q, c, I]) { B.push(Buffer.from(a.buffer, a.byteOffset, a.byteLength)); off += a.byteLength; } } J.push(o); }
+let h = JSON.stringify(J); while (Buffer.byteLength(h) % 4) h += ' '; const n = Buffer.alloc(4); n.writeUInt32LE(Buffer.byteLength(h)); fs.writeFileSync(new URL('../game/public/people.bin', import.meta.url), Buffer.concat([n, Buffer.from(h), ...B])); console.log('people.bin', (off / 1024) | 0, 'КБ');

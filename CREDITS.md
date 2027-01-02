@@ -44,10 +44,25 @@
 | Hat | Cael Wood | CC-BY 3.0 | https://poly.pizza/m/2Givq4Q3YTH |
 | Shahed-136 (корпус і пропелер) | Warfactory-Official, WfLib | GPL-3.0 | https://github.com/Warfactory-Official/WfLib |
 | Air Vent | J-Toastie | CC-BY 3.0 | https://poly.pizza/m/PCqBwDkgAz |
-| Cat Growl 2, Cat Yowl 5 | HenKonen | CC0 | https://freesound.org/people/HenKonen/sounds/682076, https://freesound.org/people/HenKonen/sounds/682082 |
+
+| Cat Growl 2, Cat Yowl 5 | HenKonen | CC0 | https://freesound.org/people/HenKonen/sounds/682076, https://freesound.org/people/HenKonen/sounds/682082 |
 | hiss3 | Reitanna | CC0 | https://freesound.org/people/Reitanna/sounds/343928 |
 | New Cat Meow 1 | steffcaffrey | CC0 | https://freesound.org/people/steffcaffrey/sounds/479272 |
 | Cat Meow | d.n.audio.uk | CC0 | https://freesound.org/people/d.n.audio.uk/sounds/264507 |
+
+## Реалістична версія (`realist/`)
+
+| Асет | Автор | Ліцензія | Джерело | Що змінено |
+|---|---|---|---|---|
+| Pigeon | [kenchoo](https://sketchfab.com/kenchoo) | CC-BY 4.0 | https://sketchfab.com/3d-models/pigeon-ddd5ef4a94eb4159937a9de25c45697c | стиснуто, перефарбовано, додано крила, зброю та власні анімації |
+| THE CAT'S BODY | [ippolitagalloeft](https://sketchfab.com/ippolitagalloeft) | CC-BY 4.0 | https://sketchfab.com/3d-models/the-cats-body-04ae93d572904be8b7d53a6ccb71c433 | спрощено, перефарбовано, додано скелет і власні анімації |
+| Modular Urban Apartments Facade, Covered Car, Metal Trash Can, Fire Hydrant, Street Lamp 01, Barrel 01, Trashbag, Exterior Aircon Unit, Modular Street Seating | Poly Haven | CC0 | https://polyhaven.com/models | спрощено, зменшено текстури |
+| Текстури Asphalt 02, Concrete Floor Worn 001, Red Brick 03 | Poly Haven | CC0 | https://polyhaven.com/textures | зменшено |
+| Небо Kloofendal 48d Partly Cloudy (Pure Sky) | Poly Haven | CC0 | https://polyhaven.com/hdris | без змін |
+
+Люди, щури, трава, кущі, дерева, частинки, сліди та звуки місць створені кодом.
+
+CC-BY 4.0: https://creativecommons.org/licenses/by/4.0/
 
 CC-BY 3.0: https://creativecommons.org/licenses/by/3.0/
 

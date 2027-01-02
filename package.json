@@ -5,9 +5,9 @@
   "type": "module",
   "description": "Голуб-шпигун — багатокористувацький браузерний 3D-шутер (WebGPU)",
   "scripts": {
-    "start": "vite build --logLevel warn && node server/index.js",
+    "start": "vite build --logLevel warn && vite build --logLevel warn --config realist/game/vite.config.js && node server/index.js",
     "server": "node server/index.js",
-    "build": "vite build",
+    "build": "vite build && vite build --config realist/game/vite.config.js",
     "test": "node --test \"test/*.test.js\"",
     "assets": "node tools/bake-models.mjs",
     "look": "vite --port 3100 --strictPort --host localhost --open /look.html"
