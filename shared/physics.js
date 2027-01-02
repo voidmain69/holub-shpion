@@ -5,7 +5,7 @@ import { PLAIN, BIRD, SLIDE, SIT, BOOST, TROPHY, CM, F, isLow } from './config.j
 export const initPhysics = () => RAPIER.init();
 const Q = RAPIER.QueryFilterFlags;
 const STATIC = 0x00010002, ACTOR = 0x00020001; // (членство << 16) | з ким взаємодіє
-const STEP = 0.62; // висота, яку голуб переступає на ходу
+const STEP = 0.62; // висота, яку голуб переступає на ходу; у людей своя
 const yawQ = (a) => ({ x: 0, y: Math.sin(a / 2), z: 0, w: Math.cos(a / 2) });
 
 // Прості форми для дрібних об'єктів: [x,y,z, півширина, піввисота, півглибина]
@@ -38,9 +38,7 @@ export class Physics {
       const cs = Math.cos(o.ry), sn = Math.sin(o.ry), s = o.s;
       for (const [x, y, z, a, b, c] of list) add(RAPIER.ColliderDesc.cuboid(a * s, b * s, c * s), o.x + (x * cs + z * sn) * s, o.y + y * s, o.z + (-x * sn + z * cs) * s, o.ry);
     }
-    this.body = this.w.createCollider(RAPIER.ColliderDesc.capsule(BIRD.h / 2 - BIRD.r, BIRD.r).setTranslation(0, 500, 0).setCollisionGroups(ACTOR));
-    this.slim = new RAPIER.Capsule(BIRD.h / 2 - BIRD.r, BIRD.r - 0.07);
-    this.foot = new RAPIER.Capsule(BIRD.h / 2 - BIRD.r, BIRD.r - 0.03);
+    this.sizes = new Map(); this.use(BIRD);
     this.kcc = this.w.createCharacterController(0.02);
     this.kcc.setSlideEnabled(true);
     this._ray = new RAPIER.Ray({ x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: 1 });
@@ -48,6 +46,12 @@ export class Physics {
     this.w.step(); // будує дерево запитів
   }
   dispose() { this.w.free(); }
+  // Чиє тіло рухаємо далі: голуб (так завжди, якщо не сказано інакше) чи людина
+  use(b) {
+    const k = b.r + '|' + b.h; let s = this.sizes.get(k);
+    if (!s) this.sizes.set(k, (s = { bh: b.h, br: b.r, bs: b.step ?? STEP, drop: b.step ? 0.9 : 0.45, slim: new RAPIER.Capsule(b.h / 2 - b.r, b.r - 0.07), foot: new RAPIER.Capsule(b.h / 2 - b.r, b.r - 0.03), body: this.w.createCollider(RAPIER.ColliderDesc.capsule(b.h / 2 - b.r, b.r).setTranslation(0, 500, 0).setCollisionGroups(ACTOR)) }));
+    Object.assign(this, s);
+  }
 
   // Відстань до перешкоди (або max). Нормаль лишається в this.n.
   ray(ox, oy, oz, dx, dy, dz, max) {
@@ -56,23 +60,36 @@ export class Physics {
     if (!h) return max;
     this.n = h.normal; return h.timeOfImpact;
   }
+  // Скільки проїде кулька радіуса r, не зачепивши стін: для камери, якій мало не перетнути стіну, треба ще й не торкатись її краєм кадру
+  ball(x, y, z, dx, dy, dz, max, r = 0.27) {
+    const b = this.balls ??= new Map(); let s = b.get(r); if (!s) b.set(r, (s = new RAPIER.Ball(r)));
+    const h = this.w.castShape({ x, y, z }, { x: 0, y: 0, z: 0, w: 1 }, { x: dx, y: dy, z: dz }, s, 0, max, true, undefined, ACTOR); return h ? Math.max(0, h.time_of_impact - 0.01) : max;
+  }
   clear(a, b) { const x = b.x - a.x, y = b.y - a.y, z = b.z - a.z, d = Math.hypot(x, y, z); return d < 1e-3 || this.ray(a.x, a.y, a.z, x / d, y / d, z / d, d) >= d - 1e-3; }
   floor(x, y, z) { return y - this.ray(x, y, z, 0, -1, 0, 200); }
-  grounded(p) { // п'ять променів: край даху під однією лапою теж рахується
-    for (const [a, b] of [[0, 0], [0.35, 0], [-0.35, 0], [0, 0.35], [0, -0.35]]) if (this.ray(p.x + a, p.y + 0.4, p.z + b, 0, -1, 0, 0.62) < 0.62) return true;
+  grounded(p, r = 0.35) { // п'ять променів: край даху під однією лапою теж рахується
+    for (const [a, b] of [[0, 0], [r, 0], [-r, 0], [0, r], [0, -r]]) if (this.ray(p.x + a, p.y + 0.4, p.z + b, 0, -1, 0, 0.62) < 0.62) return true;
     return false;
   }
-  fits(x, y, z) { return !this.w.intersectionWithShape({ x, y: y + BIRD.h / 2 + 0.05, z }, { x: 0, y: 0, z: 0, w: 1 }, this.slim, undefined, ACTOR); }
+  fits(x, y, z) { return !this.w.intersectionWithShape({ x, y: y + this.bh / 2 + 0.05, z }, { x: 0, y: 0, z: 0, w: 1 }, this.slim, undefined, ACTOR); }
 
+  // Вільне місце поруч, не вище за теперішнє, до якого є прямий шлях
+  unjam(p) {
+    for (const r of [0.3, 0.6, 0.9, 1.3, 1.8]) for (let i = 0; i < 12; i++) {
+      const dx = Math.sin(i * 0.5236), dz = Math.cos(i * 0.5236), x = p.x + dx * r, z = p.z + dz * r, y = p.y - 0.15; if (!this.fits(x, y, z) || !this.fits(x, y - 0.5, z) || this.ray(p.x, p.y + 0.7, p.z, dx, 0, dz, r) < r) continue;
+      p.x = x; p.y = y; p.z = z; p.vx = dx * 2; p.vz = dz * 2; return true;
+    }
+    return false;
+  }
   // Зсув капсули з ковзанням уздовж стін
   slide(x, y, z, dx, dy, dz) {
-    this.body.setTranslation({ x, y: y + BIRD.h / 2, z });
+    this.body.setTranslation({ x, y: y + this.bh / 2, z });
     this.kcc.computeColliderMovement(this.body, { x: dx, y: dy, z: dz }, Q.EXCLUDE_SENSORS, ACTOR);
     return this.kcc.computedMovement();
   }
   // Висота опори під капсулою в межах [y - drop, y + lift] або null
   support(x, y, z, lift, drop) {
-    const h = this.w.castShape({ x, y: y + lift + BIRD.h / 2, z }, { x: 0, y: 0, z: 0, w: 1 }, { x: 0, y: -1, z: 0 }, this.foot, 0, lift + drop, true, undefined, ACTOR);
+    const h = this.w.castShape({ x, y: y + lift + this.bh / 2, z }, { x: 0, y: 0, z: 0, w: 1 }, { x: 0, y: -1, z: 0 }, this.foot, 0, lift + drop, true, undefined, ACTOR);
     return h ? y + lift - h.time_of_impact : null;
   }
   // Хода: ковзаємо суто горизонтально, низькі перешкоди (бортик даху, бордюр) переступаємо, потім стаємо на опору.
@@ -82,12 +99,12 @@ export class Physics {
     if (d > 1e-5) {
       const gain = (m) => (m.x * dx + m.z * dz) / d;
       const a = this.slide(p.x, p.y + 0.05, p.z, dx, 0, dz); mx = a.x; mz = a.z;
-      if (gain(a) < d * 0.9 && this.fits(p.x, p.y + STEP, p.z)) {
-        const g = gain(a), b = this.slide(p.x, p.y + STEP, p.z, dx, 0, dz);
-        if (gain(b) > g + d * 0.05) { mx = b.x; mz = b.z; lift = STEP; }
+      if (gain(a) < d * 0.9 && this.fits(p.x, p.y + this.bs, p.z)) {
+        const g = gain(a), b = this.slide(p.x, p.y + this.bs, p.z, dx, 0, dz);
+        if (gain(b) > g + d * 0.05) { mx = b.x; mz = b.z; lift = this.bs; }
       }
     }
-    let y = this.support(p.x + mx, p.y, p.z + mz, lift, 0.45);
+    let y = this.support(p.x + mx, p.y, p.z + mz, lift, this.drop);
     if (!this.fits(p.x + mx, (y ?? p.y) + 0.04, p.z + mz) && this.fits(p.x, p.y + 0.02, p.z)) { mx = mz = 0; y = p.y - 0.02; } // крок завів би в стіну — лишаємось
     p.x += mx; p.z += mz; p.ground = y !== null;
     if (p.ground) { p.rise = (p.rise || 0) + y + 0.02 - p.y; p.y = y + 0.02; p.vy = 0; } else p.y += p.vy * dt;
@@ -140,12 +157,15 @@ export function stepBird(p, i, dt, phys) { // i.cls — клас героя
     p.flying = false; p.airT = (p.airT || 0) + dt;
     const k = 1 - Math.exp(-3 * dt), sp = BIRD.walk;
     p.vx += ((-sy * mz + cy * mx) * sp - p.vx) * k; p.vz += ((-cy * mz - sy * mx) * sp - p.vz) * k;
-    p.vy = Math.max(p.vy - BIRD.gravity * dt, i.canFly ? -26 : -6);
+    p.vy = Math.max(p.vy - BIRD.gravity * dt, i.canFly || i.limp ? -26 : -6); // приспаний падає каменем, знесилений планерує
     if (i.jump && i.canFly && p.airT > 0.2) { p.flying = true; p.vy = Math.max(p.vy, 3); }
   }
   p.rise = Math.max(-0.7, Math.min(0.7, (p.rise || 0) * Math.exp(-16 * dt))); // залишок сходинки, який картинка наздоганяє плавно
-  phys.move(p, dt);
+  const x = p.x, y = p.y, z = p.z; phys.move(p, dt);
   if (p.ground) p.flying = false;
+  // заклинило в повітрі, скажімо між карнизом і кроною: зісковзуємо на найближче вільне місце, а як його нема — відштовхуємось, мов від землі
+  p.jam = !p.ground && !p.flying && Math.hypot(p.x - x, p.y - y, p.z - z) < 0.6 * dt ? (p.jam || 0) + dt : 0;
+  if (p.jam > 0.3) { p.jam = 0; if (!phys.unjam(p)) p.ground = true; }
 }
 
 // --- Притискання до стіни на двох лапках ---
@@ -199,8 +219,18 @@ export function rayCat(ox, oy, oz, dx, dy, dz, c) {
   const h = sit ? S(0.55, 1.45, 0.36) : S(1.05, low ? 0.72 : 1.25, 0.36), b = [S(0.4, low ? 0.5 : 0.85, 0.46), S(-0.4, low || sit ? 0.5 : 0.85, 0.46)].filter((t) => t >= 0), t = b.length ? Math.min(...b) : -1;
   if (h < 0 && t < 0) return null; return h >= 0 && (t < 0 || h < t + 0.15) ? { t: h, head: true } : { t, head: false };
 }
-export function rayBird(ox, oy, oz, dx, dy, dz, b, flags = 0) { // сидячи й у підкаті голуб нижчий
-  const low = isLow(flags), body = sphere(ox, oy, oz, dx, dy, dz, b.x, b.y + (low ? 0.4 : 0.55), b.z, flags & F.COVER ? 0.44 : low ? 0.46 : 0.56), head = sphere(ox, oy, oz, dx, dy, dz, b.x, b.y + (low ? 0.85 : 1.15), b.z, 0.27);
+// Щур: дві кулі, трохи більші за тіло, щоб у дрібну ціль було реально влучити
+export function rayRat(ox, oy, oz, dx, dy, dz, r) { const x = -Math.sin(r.yaw) * 0.2, z = -Math.cos(r.yaw) * 0.2, t = [1, -1].map((k) => sphere(ox, oy, oz, dx, dy, dz, r.x + x * k, r.y + 0.24, r.z + z * k, 0.33)).filter((v) => v >= 0); return t.length ? Math.min(...t) : -1; }
+// Де намальована голова голуба: [висота, наскільки попереду]. Числа зняті з моделі; змінюєш пози в birds.js — переміряй.
+// sp — швидкість по землі, hero — клас: у них різний зріст і будова
+const LOWY = [0, 0.09, -0.04, 0.07], FLYY = [0, 0.05, -0.05, 0.11], HEADR = [0.25, 0.25, 0.23, 0.3];
+export function headOf(flags, sp = 0, pitch = 0, hero = 0) {
+  if (flags & F.EAT) return [0.38, 0.52]; if (flags & F.SLIDE) return [0.99 + LOWY[hero], 0.04]; if (flags & F.SIT) return [0.98 + LOWY[hero], 0.22]; if (flags & F.COVER) return [1.28, 0.18];
+  if (flags & (F.FLY | F.HELD)) { const k = Math.min(1, sp / 9); return [1.3 - 0.36 * k + FLYY[hero] + 0.4 * Math.sin(pitch * 0.5), 0.39 + 0.24 * k]; }
+  return sp > 7 ? [1.04, 0.53] : flags & F.AIM ? [1.07, 0.45] : [1.11, 0.38];
+}
+export function rayBird(ox, oy, oz, dx, dy, dz, b, flags = 0, hero = 0) { // b: {x,y,z,byaw,pitch,sp}; сидячи й у підкаті голуб нижчий
+  const low = isLow(flags), body = sphere(ox, oy, oz, dx, dy, dz, b.x, b.y + (low ? 0.4 : 0.55), b.z, flags & F.COVER ? 0.44 : low ? 0.46 : 0.56), [hy, hf] = headOf(flags, b.sp, b.pitch, hero), yaw = b.byaw ?? 0, head = sphere(ox, oy, oz, dx, dy, dz, b.x - Math.sin(yaw) * hf, b.y + hy, b.z - Math.cos(yaw) * hf, HEADR[hero] ?? 0.25);
   if (body < 0 && head < 0) return null;
   return head >= 0 && (body < 0 || head < body + 0.15) ? { t: head, head: true } : { t: body, head: false };
 }

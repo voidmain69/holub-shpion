@@ -14,15 +14,19 @@
   <header><h1>Голуб-шпигун</h1><p>Вистежуй, злітай, стріляй з-за рогу. І не пропусти бабусю із зерном.</p></header>
   <section class="agent">
     <label class="field"><span>Позивний</span><input id="name" maxlength="16" autocomplete="off" spellcheck="false"></label>
-    <div class="field"><span>Герой</span><div id="heroes" class="chips" role="group" aria-label="Герой"></div><div id="cls" aria-live="polite"></div></div>
-    <div class="field"><span>Пір’я</span><div id="skins" class="chips" role="group" aria-label="Колір пір’я"></div></div>
-    <div class="field"><span>Капелюх</span><div id="hats" class="chips" role="group" aria-label="Капелюх"></div></div>
+    <div class="field"><span>Граю за</span><div id="side" class="chips" role="group" aria-label="За кого граю"></div><small id="sideI"></small></div>
+    <div class="field manly" hidden><span>Людина</span><div id="people" class="chips" role="group" aria-label="Людина"></div><div id="man" aria-live="polite"></div></div>
+    <div class="field birdy"><span>Герой</span><div id="heroes" class="chips" role="group" aria-label="Герой"></div><div id="cls" aria-live="polite"></div></div>
+    <div class="field birdy"><span>Пір’я</span><div id="skins" class="chips" role="group" aria-label="Колір пір’я"></div></div>
+    <div class="field birdy"><span>Капелюх</span><div id="hats" class="chips" role="group" aria-label="Капелюх"></div></div>
   </section>
   <nav class="tabs" role="tablist"><button role="tab" data-tab="rooms" aria-selected="true">Кімнати</button><button role="tab" data-tab="make" aria-selected="false">Створити</button><button role="tab" data-tab="code" aria-selected="false">За кодом</button><button role="tab" data-tab="help" aria-selected="false">Як грати</button></nav>
   <section data-pane="rooms"><ul id="rooms"></ul></section>
   <form data-pane="make" id="make" hidden>
     <label class="field"><span>Назва кімнати</span><input id="mTitle" maxlength="24" autocomplete="off" placeholder="Явка на даху"></label>
     <div class="field"><span>Режим</span><div class="chips" id="mMode"></div><small id="mModeI"></small></div>
+    <div class="field"><span>Складність</span><div class="chips" id="mLevel"></div><small id="mLevelI"></small></div>
+    <div class="field"><span>Хто ще в місті</span><div class="chips multi" id="mExtra" role="group" aria-label="Хто ще в місті"></div><small id="mExtraI"></small></div>
     <label class="field"><span>Гравців, не більше: <b id="mMaxV">8</b></span><input id="mMax" type="range" min="2" max="16" value="8"></label>
     <div class="field" id="mMinF"><span>Тривалість раунду</span><div class="chips" id="mMin"></div></div>
     <label class="field"><span>Боти на вільних місцях: <b id="mBotsV">3</b></span><input id="mBots" type="range" min="0" max="8" value="3"></label>
@@ -52,21 +56,23 @@
   <div id="dead" hidden><h2></h2><p></p></div>
   <div id="fps"></div>
 </div>
-<div id="tune" class="over" hidden><div class="sheet"><h2>Тюнінг зброї</h2><p id="tInfo"></p><div id="tGuns" class="chips"></div><div id="tMods"></div><p class="hint">Клавіші <kbd data-key="tune">T</kbd> або <kbd>Esc</kbd> закривають. Гра не зупиняється.</p></div></div>
-<div id="score" class="over" hidden><div class="sheet"><h2></h2><p></p><table><thead><tr><th>Місце<th>Голуб<th>Клас<th>Вбивства<th>Смерті</thead><tbody></tbody></table></div></div>
+<div id="tune" class="over" hidden><div class="sheet"><h2>Тюнінг зброї</h2><p id="tInfo"></p><div id="tGuns" class="chips"></div><div id="tMods"></div><p class="hint">Клавіші <kbd data-key="tune">T</kbd> або <kbd>Esc</kbd> закривають.</p><p class="hint msafe"></p></div></div>
+<div id="score" class="over" hidden><div class="sheet"><h2></h2><p></p><table><thead><tr><th>Місце<th>Гравець<th>Клас<th>Вбивства<th>Смерті</thead><tbody></tbody></table></div></div>
 <div id="pause" class="over" role="dialog" aria-labelledby="mHead" hidden><div class="menu">
   <aside>
-    <h2 id="mHead">Пауза</h2><p id="pRoom" class="ingame"></p>
+    <h2 id="mHead">Пауза</h2><p id="pRoom" class="ingame"></p><p class="ingame msafe" aria-live="polite"></p>
     <button class="go ingame" id="resume">Грати</button>
-    <nav id="mNav" role="tablist" aria-label="Розділи"><button role="tab" data-m="main">Гра</button><button role="tab" data-m="keys">Керування</button><button role="tab" data-m="voice" class="ingame">Голос</button><button role="tab" data-m="help">Як грати</button></nav>
+    <nav id="mNav" role="tablist" aria-label="Розділи"><button role="tab" data-m="main">Гра</button><button role="tab" data-m="blur" id="blurTab" hidden>Розмиття</button><button role="tab" data-m="keys">Керування</button><button role="tab" data-m="voice" class="ingame">Голос</button><button role="tab" data-m="help">Як грати</button></nav>
     <div class="exit"><button id="swap" class="ingame" hidden>Перейти до іншої зграї</button><button id="copy" class="ingame">Запросити друзів</button><button id="leave" class="ingame">Вийти з кімнати</button><button id="mDone" class="go inlobby">Готово</button></div>
   </aside>
   <div class="pane" data-mp="main">
     <label class="set"><span>Чутливість миші</span><input id="sens" type="range" min="0.3" max="2.5" step="0.05"><output for="sens"></output></label>
     <label class="set"><span>Гучність гри</span><input id="vol" type="range" min="0" max="1" step="0.05"><output for="vol"></output></label>
+    <label class="set" id="feelRow" hidden><span>Інерція камери</span><input id="feel" type="range" min="0" max="1" step="0.05"><output for="feel"></output></label>
     <div class="set wide"><span>Графіка</span><div class="seg" id="quality" role="group" aria-label="Графіка"></div></div>
     <p class="hint" id="qNote" role="status"></p>
   </div>
+  <div class="pane" data-mp="blur" hidden><div class="set wide"><span>Набір</span><div class="seg" id="bSets" role="group" aria-label="Набір розмиття"></div></div><div id="bList"></div><p class="hint" id="bNote" role="status"></p></div>
   <div class="pane" data-mp="keys" hidden><div class="khead"><p id="kNote" role="status"></p><button type="button" id="kReset">Скинути</button></div><div id="kList"></div></div>
   <div class="pane" data-mp="voice" hidden>
     <div class="set wide"><span>Мікрофон</span><div><button type="button" id="vMic"></button></div></div>

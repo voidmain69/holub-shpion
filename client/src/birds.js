@@ -177,6 +177,6 @@ export class BirdView {
   }
   fire(w, silent) { this.kick = 1; this.lit = 1; this.hot = 1.4; this.blaze = LOOK[WEAPON_IDS[w]].flash * (silent ? 0.3 : 1); }
   muzzle(out) { const t = this.gun.geometry.tip ?? [0, 0, -0.5]; this.g.updateWorldMatrix(true, true); return out.set(t[0], t[1], t[2]).applyMatrix4(this.gun.matrixWorld); }
-  add(scene) { scene.add(this.g, this.sh); return this; }
+  add(scene) { this.g.userData.cast = this.sh.userData.blob = true; scene.add(this.g, this.sh); return this; }
   remove() { this.bodyM.skeleton.dispose(); this.g.removeFromParent(); this.sh.removeFromParent(); }
 }

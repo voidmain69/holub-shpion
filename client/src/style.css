@@ -74,3 +74,10 @@ table{border-collapse:collapse;width:100%}th{color:var(--dim);font-weight:400;fo
 #hud .t1,#score .t1 td:nth-child(2){color:#7dbcff}#hud .t2,#score .t2 td:nth-child(2){color:#ffa56b}
 #marks .mate:before{width:8px;height:8px;background:currentColor}#who.mate{color:#9be28a}
 #dead.spec{place-content:start center;padding-top:96px;background:none}#dead.spec h2{font-size:24px}#dead.spec h2,#dead.spec p{text-shadow:0 1px 4px #000c}
+.bar.gone { display: none; }
+/* увімкнене позначено галочкою, а не лише кольором */
+.multi button::before { content: '–'; display: inline-block; width: 1.1em; opacity: .6; } .multi button[aria-pressed=true]::before { content: '✓'; opacity: 1; } .multi button:disabled { opacity: .55; cursor: default; }
+#mModeI.warn { color: #f5c542; }
+
+#bList{display:grid;gap:16px}#pause.peek{background:linear-gradient(90deg,#10161fb0,#10161f00 75%);justify-items:start;padding-left:12px}#pause.peek .menu{width:min(620px,94vw);grid-template-columns:190px 1fr}#pause.peek aside .msafe{display:none}#pause.peek .set{grid-template-columns:112px 1fr 50px;gap:12px}#pause.peek .set.wide{grid-template-columns:1fr;gap:8px}
+@media(max-width:720px){#pause.peek{justify-items:center;padding-left:0}#pause.peek .menu{grid-template-columns:1fr}}

@@ -7,11 +7,11 @@ const rnd = (a, b) => a + Math.random() * (b - a);
 
 export class Shaheds {
   constructor(game) { this.g = game; this.list = new Map(); }
-  clear() { this.list.clear(); this.g.state.shaheds.clear(); this.next = this.g.now + SHAHED.firstMs; }
+  clear() { this.list.clear(); this.g.state.shaheds.clear(); this.next = this.g.now + SHAHED.firstMs * this.g.lv.drone; }
 
   step(dt) {
     const g = this.g;
-    if (g.now >= this.next) { this.next = g.now + rnd(...SHAHED.everyMs); for (let i = g.p.size >= SHAHED.pairFrom ? 2 : 1; i > 0; i--) this.launch(); }
+    if (g.now >= this.next) { this.next = g.now + rnd(...SHAHED.everyMs) * g.lv.drone; for (let i = g.p.size >= SHAHED.pairFrom ? 2 : 1; i > 0; i--) this.launch(); }
     for (const d of [...this.list.values()]) this.move(d, dt);
   }
   launch() {
@@ -62,6 +62,7 @@ export class Shaheds {
   boom(d, by = null) {
     const g = this.g, { x, y, z } = d.s; this.list.delete(d.id); g.state.shaheds.delete(d.id); g.emit('blast', { x, y, z });
     const o = { x: x - d.dir.x * 0.6, y: y - d.dir.y * 0.6 + 0.4, z: z - d.dir.z * 0.6 };
+    g.rats.splash(o.x, o.y, o.z, SHAHED.radius, SHAHED.damage, by);
     for (const c of [...g.cats.list.values()]) { const r = Math.hypot(c.s.x - x, c.s.y + 0.6 - y, c.s.z - z); if (r < SHAHED.radius) g.cats.hurt(c, SHAHED.damage * (1 - r / SHAHED.radius * 0.8), by); }
     for (const q of [...g.p.values()]) {
       const r = Math.hypot(q.s.x - x, q.s.y + 0.6 - y, q.s.z - z); if (q.dead || r > SHAHED.radius) continue;

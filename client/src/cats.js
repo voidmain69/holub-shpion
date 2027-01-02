@@ -67,7 +67,7 @@ export class CatView {
     blobG ??= new THREE.CircleGeometry(0.62, 16).rotateX(-PI / 2).scale(0.75, 1, 1.75); blobM ??= new THREE.MeshBasicMaterial({ color: 0x1a2028, transparent: true, opacity: 0.32, depthWrite: false }); this.blob = new THREE.Mesh(blobG, blobM);
     this.P = { ...POSE.sit }; this.t = Math.random() * 20; this.ph = 0; this.sp = 0; this.w = { move: 0, gal: 0, air: 0, sit: 1, tread: 0 }; this.mode = 0; this.mt = 9; this.hurt = 0; this.look = 0; this.ctl = Array.from({ length: 6 }, () => V(0, 0, 0)); this.F = { L: V(0, 0, 0), R: V(0, 0, 0), l: V(0, 0, 0), r: V(0, 0, 0) };
   }
-  add(sc) { sc.add(this.g, this.blob); return this; }
+  add(sc) { this.g.userData.cast = this.blob.userData.blob = true; sc.add(this.g, this.blob); return this; }
   remove() { this.g.removeFromParent(); this.blob.removeFromParent(); this.g.children[0].skeleton.dispose(); }
   update(c, dt, sp, vy, floor) {
     this.t += dt; this.mt += dt; this.hurt = max(0, this.hurt - dt * 3); if (c.mode !== this.mode) { this.mode = c.mode; this.mt = 0; } this.sp = lerp(this.sp, sp, 1 - exp(-12 * dt)); sp = this.sp; const { P, w, t, b } = this, M = c.mode, dead = this.dead != null;

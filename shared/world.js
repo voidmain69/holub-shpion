@@ -1,5 +1,6 @@
 // Детермінована генерація міста з готових плиток KayKit: сервер і клієнт отримують той самий світ із seed.
 import { gridFor } from './config.js';
+import LAD from './ladders.json' with { type: 'json' };
 
 export const TILE = 20;
 export function rng(seed) {
@@ -18,9 +19,9 @@ const BLOCKS = {
 const BUILDINGS = 'ABCDEFGH';
 const CARS = ['hatchback', 'police', 'sedan', 'stationwagon', 'taxi'];
 
-export function makeWorld(seed, maxPlayers, models) {
+export function makeWorld(seed, maxPlayers, models, ladders = false) { // ladders — пожежні драбини на дахи, потрібні лише людям
   const R = rng(seed), n = gridFor(maxPlayers), N = n * 4 + 1, half = N * TILE / 2;
-  const W = { seed, n, half, objs: [], boxes: [], containers: [], feeds: [], spawns: [], blocks: [], slabs: [] };
+  const W = { seed, n, half, objs: [], boxes: [], containers: [], feeds: [], spawns: [], blocks: [], slabs: [], ladders: [] };
   const pick = (a) => a[Math.floor(R() * a.length)];
   const chance = (p) => R() < p;
   const at = (i) => (i - (N - 1) / 2) * TILE;
@@ -51,7 +52,7 @@ export function makeWorld(seed, maxPlayers, models) {
     if (c === 'B') {
       const dirs = []; if (i) dirs.push([i, 0]); if (j) dirs.push([0, j]);
       const d = pick(dirs.length ? dirs : [[0, 1]]), ry = Math.atan2(d[0], d[1]), id = 'building_' + pick(BUILDINGS);
-      obj(id, x, -1, z, ry);
+      obj(id, x, -1, z, ry); if (ladders && LAD[id]) climb(LAD[id], x, z, ry);
       // задній дворик кожного будинку має бак — це видно на моделі; робимо його справжньою схованкою
       const roof = models[id].roof.slice(), put = [], cs = Math.cos(ry), sn = Math.sin(ry);
       const spot = () => { while (roof.length) { const p = roof.splice(Math.floor(R() * roof.length), 1)[0]; if (put.every((q) => Math.hypot(q[0] - p[0], q[2] - p[2]) > 3.6 || q[1] !== p[1])) { put.push(p); return { x: x + p[0] * cs + p[2] * sn, y: p[1] - 1, z: z - p[0] * sn + p[2] * cs }; } } return null; };
@@ -99,6 +100,13 @@ export function makeWorld(seed, maxPlayers, models) {
       p = next(); if (chance(0.6)) loot('bin', 'trashcan', p.x, 0, p.z); else obj('pallet', p.x, 0, p.z, 0);
       if (i === 0 && j === 0) feed(x, z); else if (chance(0.5)) wall(x, z);
     }
+  }
+  // Драбина стоїть упритул до передньої стіни. x, z — де висить людина, ex, ez, ey — куди вона вилазить
+  function climb(l, x, z, ry) {
+    const cs = Math.round(Math.cos(ry)), sn = Math.round(Math.sin(ry)), at = (a, b) => ({ x: x + a * cs + b * sn, z: z - a * sn + b * cs }), p = at(l.x, l.z + 0.86), e = at(l.x, l.ez), w = at(l.x, l.z + 0.1), side = cs !== 0, thin = (q, y, a, h, b, c) => { box(q.x, y, q.z, side ? a : b, h, side ? b : a, c, false); W.boxes.at(-1).thin = true; };
+    W.ladders.push({ x: p.x, z: p.z, y: 0, top: l.top, nx: sn, nz: cs, ex: e.x, ez: e.z, ey: l.ey });
+    for (const s of [-0.5, 0.5]) { thin(at(l.x + s, l.z + 0.1), 0, 0.11, l.top + 1.1, 0.11, 0xd8432f); thin(at(l.x + s, l.z - 0.45), l.top + 1, 0.11, 0.11, 1.1, 0xd8432f); }
+    for (let y = 0.45; y < l.top + 0.4; y += 0.62) thin(w, y, 0.95, 0.08, 0.08, 0xf2ede2);
   }
   function feed(x, z) { W.feeds.push({ x, y: 0, z }); }
   function wall(x, z) { // низька стінка посеред двору — укриття для стрільби з-за рогу

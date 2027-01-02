@@ -35,10 +35,13 @@ export const SHAHED = {
 // Кішки: одна на perBirds голубів. damage — стрибок, swipe — удар лапою; більше чверті життя за раз не забирає.
 export const CAT = {
   firstMs: 12000, respawnMs: [35000, 60000], perBirds: 3, max: 5, skins: 4, hp: 700, regen: 25, regenMs: 5000,
-  trot: 3.6, creep: 3, run: 14, sight: 38, climb: 4.2, pounce: 9, grab: 1.7, reach: 2.6, damage: 25, swipe: 20, cooldownMs: 850, chaseMs: 9000, dodgeMs: 900, bold: 24, brave: 0.35,
+  trot: 3.6, creep: 3, run: 14, sight: 38, climb: 4.2, pounce: 9, grab: 1.7, reach: 2.6, damage: 25, swipe: 20, cooldownMs: 850, rats: 20, chaseMs: 9000, dodgeMs: 900, bold: 24, brave: 0.35,
   rage: { foes: 2, ms: 5000, speed: 1.15, cooldown: 0.7, dodge: 0.6, hide: 0.5 }, // лють: щонайменше foes кривдників за останні ms; hide — на скільки кожен наступний кривдник послаблює шкоду всіх
   parts: 3, loot: ['life', 'claw'],
 };
+// Щури: слабкі, але їх багато, і на дахах теж. gang — скільки одночасно кусають одного голуба, calmMs — перепочинок голубові після укусу.
+export const RAT = { firstMs: 9000, respawnMs: [9000, 18000], min: 5, max: 14, skins: 3, hp: 13, walk: 2.2, run: 8, sight: 20, fear: 8, far: 75, roam: 7, reach: 1.15, damage: 3, gang: 2, chaseMs: 7000, cooldownMs: [3500, 6000], calmMs: 4500, loot: ['bread', 'ammo'], lootChance: 0.25 };
+export const RM = { SIT: 0, WALK: 1, RUN: 2, BITE: 3 };
 export const CM = { SIT: 0, WALK: 1, STALK: 2, READY: 3, RUN: 4, JUMP: 5, SWIPE: 6 };
 // Трофеї: випадають лише з кішок і шахедів, діють до смерті. life — рятує від смерті, claw — дзьоб і підкат, motor — швидкість польоту, nuke — наступна бомба.
 export const TROPHY = { lifeHp: 50, claw: 1.7, motor: 1.25, nukeMax: 2, nuke: { radius: 10, damage: 150 }, lifeMs: 90000, info: { life: 'врятує від смерті один раз', claw: 'дзьоб і підкат б’ють у 1,7 раза сильніше', nuke: 'наступна бомба вибухне, як шахед', motor: 'літаєш на чверть швидше до смерті' } };
@@ -123,9 +126,26 @@ export const HATS = ['Без', 'Фірмовий', 'Ковбой', 'Цилінд
 export const MODES = {
   dm: { name: 'Кожен за себе', info: 'Перемагає той, у кого більше вбивств за раунд.' },
   team: { name: 'Зграя на зграю', info: 'Дві команди. Своїх не раниш, вбивства рахуються на всю зграю.' },
+  people: { name: 'Люди проти голубів', info: 'Одна людина на трьох-чотирьох голубів. Голуб дає людям 1 очко, людина голубам — 3.' },
   last: { name: 'Останній голуб', info: 'Одне життя, зброя лише з лута, зона звужується, ніхто не годує. Перемагає той, хто вижив.' },
 };
+// Захист, поки відкрите меню. fightMs — після перестрілки з живим гравцем чекаємо стільки, lastMs — запас на раунд «Останнього голуба», коли є інші живі люди, tailMs — ще трохи після закриття
+export const AWAY = { fightMs: 3000, lastMs: 20000, tailMs: 1200, drift: 5, settleMs: 1500 };
+// Складність кімнати. Постріли живих гравців одне в одного не змінює: лише ботів, звірів, шахеди, голод і припаси.
+// dmg — шкода живому гравцеві від ботів, звірів і шахедів; aim, react, pace — розкид, реакція й паузи ботів; wild — скільки котів і щурів; drone, refill — паузи між шахедами й до нового лута; safe — захист після появи; regen — здоров'я за секунду спокою
+export const LEVELS = {
+  easy: { name: 'Новачок', info: 'Боти мажуть і довго думають, звірів менше й кусають слабше, голод повільний, рани потроху гояться самі.', dmg: 0.5, aim: 1.8, react: 1.8, pace: 1.5, hunger: 0.6, wild: 0.6, drone: 1.6, refill: 0.7, meds: 2, safe: 1.75, regen: 2.5 },
+  normal: { name: 'Нормальний', info: 'Гра, як вона задумана.', dmg: 1, aim: 1, react: 1, pace: 1, hunger: 1, wild: 1, drone: 1, refill: 1, meds: 1, safe: 1, regen: 0 },
+  hard: { name: 'Хардкор', info: 'Боти влучні й швидкі, звірів більше й кусають болючіше, шахеди частіше, голод швидший, лута менше, стартових ліків немає.', dmg: 1.35, aim: 0.6, react: 0.55, pace: 0.75, hunger: 1.35, wild: 1.5, drone: 0.6, refill: 1.6, meds: 0, safe: 0.6, regen: 0 },
+};
+// Хто ще є в місті: вмикають, коли створюють кімнату. У «Люди проти голубів» люди є завжди, в «Останньому голубі» — ніколи.
+export const EXTRAS = { cats: { name: 'Кішки', on: true }, rats: { name: 'Щури', on: true }, shaheds: { name: 'Шахеди', on: true }, people: { name: 'Люди', on: false } };
+export const hasPeople = (mode, on) => mode === 'people' || !!on && mode !== 'last';
+// чи можна тут живому гравцеві бути людиною
+export const canBeHuman = (mode, on) => mode === 'people' || !!on && mode === 'dm';
 export const TEAMS = [null, { name: 'Сині', color: 0x3f9bff }, { name: 'Руді', color: 0xff7a2e }];
+export const teamName = (mode, t) => (mode === 'people' ? [null, 'Люди', 'Голуби'][t] : TEAMS[t].name);
+export const isTeams = (mode) => mode === 'team' || mode === 'people';
 // Останній голуб: peaceMs на початку ніхто нікого не ранить, до catsMs немає кішок; holdMs зона стоїть, до shrinkMs звужується до small, від closeMs до goneMs зникає зовсім
 export const LAST = { peaceMs: 25000, catsMs: 60000, roundMs: 230000, holdMs: 40000, shrinkMs: 160000, small: 12, closeMs: 185000, goneMs: 210000, soonMs: 5000, lateMs: 25000, endMs: 10000, botsOnlyMs: 15000, tire: 0.4 };
 export function lastZone(full, t) {
@@ -138,7 +158,7 @@ export const gridFor = (maxPlayers) => Math.max(2, Math.ceil(Math.sqrt(maxPlayer
 // Активна зона — від того, скільки голубів у грі ПРЯМО ЗАРАЗ (троє у великій кімнаті не загубляться).
 export const zoneFor = (birds, worldHalf) => Math.min(worldHalf, Math.max(55, 40 * Math.sqrt(birds)));
 
-export const F = { FLY: 1, COVER: 2, AIM: 4, EAT: 8, RUN: 16, DEAD: 32, PROT: 64, ARMOR: 128, HELM: 256, HUNGRY: 512, RELOAD: 1024, SIT: 2048, SLIDE: 4096, BOOST: 8192, MOTOR: 16384, GONE: 32768 }; // GONE — чекає наступного раунду, його не видно
+export const F = { FLY: 1, COVER: 2, AIM: 4, EAT: 8, RUN: 16, DEAD: 32, PROT: 64, ARMOR: 128, HELM: 256, HUNGRY: 512, RELOAD: 1024, SIT: 2048, SLIDE: 4096, BOOST: 8192, MOTOR: 16384, GONE: 32768, LADDER: 65536, STUN: 131072, HELD: 262144, GUARD: 524288, SPRAY: 1048576, MARK: 2097152 }; // GONE — чекає наступного раунду, його не видно
 export const isLow = (f) => !!(f & (F.SIT | F.SLIDE));
 export const eyeOf = (f) => (isLow(f) ? SIT.eye : BIRD.eye);
 

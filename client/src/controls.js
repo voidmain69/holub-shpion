@@ -15,9 +15,10 @@ function take(code) {
 }
 const cancel = () => { wait = null; note.textContent = 'Натисни на клавішу, щоб призначити іншу.'; draw(); };
 const tabs = [...document.querySelectorAll('#mNav button')], panes = [...document.querySelectorAll('[data-mp]')], shown = () => tabs.filter((b) => b.offsetParent);
-export function section(id) { for (const b of tabs) { b.ariaSelected = b.dataset.m === id; b.tabIndex = b.dataset.m === id ? 0 : -1; } for (const p of panes) { p.hidden = p.dataset.mp !== id; p.scrollTop = 0; } cancel(); }
+export function section(id) { for (const b of tabs) { b.ariaSelected = b.dataset.m === id; b.tabIndex = b.dataset.m === id ? 0 : -1; } for (const p of panes) { p.hidden = p.dataset.mp !== id; p.scrollTop = 0; } cancel(); tell(id); }
+const tell = (id) => box.dispatchEvent(new CustomEvent('section', { detail: id }));
 export function openMenu(lobby) { box.classList.toggle('lobby', !!lobby); $('#mHead').textContent = lobby ? 'Налаштування' : 'Пауза'; const was = box.hidden; box.hidden = false; if (was || lobby) section('main'); for (const e of box.querySelectorAll('input[type=range]')) value(e); if (lobby) $('#mDone').focus(); }
-export function closeMenu() { wait = null; box.hidden = true; }
+export function closeMenu() { wait = null; box.hidden = true; tell(null); }
 const value = (e) => { const o = box.querySelector(`output[for=${e.id}]`); if (o) o.textContent = e.id === 'sens' ? (+e.value).toFixed(2).replace('.', ',') : Math.round(e.value * 100) + ' %'; };
 box.addEventListener('input', (e) => value(e.target));
 for (const b of tabs) b.onclick = () => section(b.dataset.m);

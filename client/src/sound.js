@@ -1,5 +1,5 @@
 import { Howl, Howler } from 'howler';
-const wav = ['pistol', 'smg', 'rifle', 'shotgun', 'sniper', 'silenced', 'flap1', 'flap2', 'flap3', 'flap4', 'flap5', 'flap6', 'takeoff', 'coo', 'splat', 'hit', 'kill', 'hurt', 'peck', 'swing', 'pickup', 'reload', 'bell', 'open', 'empty', 'shahed', 'blast', 'meow1', 'meow2', 'growl', 'hiss', 'yowl'], ogg = ['land', 'jump_a', 'weapon_change', 'enemy_destroy'];
+const wav = ['pistol', 'smg', 'rifle', 'shotgun', 'sniper', 'silenced', 'flap1', 'flap2', 'flap3', 'flap4', 'flap5', 'flap6', 'takeoff', 'coo', 'splat', 'hit', 'kill', 'hurt', 'peck', 'swing', 'pickup', 'reload', 'bell', 'open', 'empty', 'shahed', 'blast', 'meow1', 'meow2', 'growl', 'hiss', 'yowl', 'squeak'], ogg = ['land', 'jump_a', 'weapon_change', 'enemy_destroy'];
 const bank = {}; for (const n of wav) bank[n] = new Howl({ src: [`/sounds/${n}.wav`] }); for (const n of ogg) bank[n] = new Howl({ src: [`/sounds/${n}.ogg`] });
 export const ear = { x: 0, y: 0, z: 0, yaw: 0 };
 export const setVolume = (v) => Howler.volume(v);

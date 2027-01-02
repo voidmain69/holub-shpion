@@ -18,7 +18,7 @@ export class ShahedsView {
       let o = this.m.get(id);
       if (!o) {
         const g = new THREE.Group(), body = new THREE.Mesh(models.shahed, twoSideMat), prop = new THREE.Mesh(models.shahed_prop, twoSideMat), mid = -(models.shahed.boundingBox.min.z + models.shahed.boundingBox.max.z) / 2;
-        body.position.z = prop.position.z = mid; g.add(body, prop); g.rotation.order = 'YXZ'; const ring = new THREE.Mesh(this.ringG, this.ringM); ring.visible = false; this.scene.add(g, ring);
+        body.position.z = prop.position.z = mid; g.add(body, prop); g.rotation.order = 'YXZ'; g.userData.cast = true; const ring = new THREE.Mesh(this.ringG, this.ringM); ring.visible = false; this.scene.add(g, ring);
         o = { g, prop, ring, buf: [], cur: { x: s.x, y: s.y, z: s.z, yaw: s.yaw, pitch: s.pitch }, dive: false, snd: loop('shahed'), t: 0 }; this.m.set(id, o);
       }
       o.hp = s.hp; if (s.dive && !o.dive) { o.dive = true; o.at = { x: s.tx, y: s.ty, z: s.tz }; o.ring.position.set(s.tx, s.ty + 0.15, s.tz); o.ring.visible = true; }

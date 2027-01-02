@@ -39,9 +39,9 @@ test('раунд на час: перемагає той, хто більше в�
   const g = mk(), a = g.join('a'), b = g.join('b'); b.s.kills = 3; a.s.kills = 1; g.now = g.state.endsAt - 100; run(g, 200); assert.equal(g.state.phase, 'end'); assert.equal(g.log.find((l) => l[0] === 'end')[1].rank[0], 'b'); const seed = g.state.seed; run(g, RULES.endMs + 100); assert.equal(g.state.phase, 'play'); assert.notEqual(g.state.seed, seed); assert.equal(b.s.kills, 0); g.dispose();
 });
 test('боти: грають, їдять і поступаються місцем людям; зона стежить за кількістю голубів', () => {
-  const g = mk({ maxPlayers: 16, bots: 5 }); g.join('h'); assert.equal(g.p.size, 6); let maxStuck = 0; const t = performance.now(); run(g, 100000); const ms = performance.now() - t;
+  const g = mk({ maxPlayers: 16, bots: 5 }); g.join('h'); assert.equal(g.p.size, 6); let maxStuck = 0; const t = performance.now(); run(g, 180000); const ms = performance.now() - t;
   const bots = [...g.p.values()].filter((p) => p.bot), k = bots.reduce((s, p) => s + p.s.kills, 0), opened = g.log.filter((l) => l[0] === 'open').length, fed = g.log.filter((l) => l[0] === 'fed').length;
-  console.log({ kills: k, opened, fed, 'мс на такт': (ms / 2000).toFixed(2), zone: g.state.zone | 0 }); assert.ok(opened > 5 && fed >= 2 && k >= 1); assert.ok(g.state.zone < 110 && g.world.half === 170); assert.ok(ms / 2000 < 25);
+  console.log({ kills: k, opened, fed, 'мс на такт': (ms / 3600).toFixed(2), zone: g.state.zone | 0 }); assert.ok(opened > 5 && fed >= 2 && k >= 1); assert.ok(g.state.zone < 110 && g.world.half === 170); assert.ok(ms / 3600 < 25);
   for (let i = 0; i < 13; i++) g.join('h' + i); assert.equal(g.p.size, 16); g.dispose();
 });
 test('шахед: прилітає, фіксує ціль, вибухає; поруч убиває, далі ранить, здалеку не чіпає', () => {
@@ -89,7 +89,7 @@ test('підкат по землі: далі за біг, але скінчен�
   let best = 0; for (const s of g.world.spawns.slice(0, 40)) for (let a = 0; a < 6; a++) best = Math.max(best, run(a, s, true)); assert.ok(best > 7 && best < 13, 'довжина ' + best); g.dispose();
 });
 test('сидячи: у голову стоячого вже не влучити, постріли точніші, біг знімає позу', () => {
-  const o = { x: 0, y: 0, z: 0 }; assert.ok(rayBird(0, 1.2, 5, 0, 0, -1, o)?.head); assert.equal(rayBird(0, 1.2, 5, 0, 0, -1, o, F.SIT), null); assert.ok(rayBird(0, 0.4, 5, 0, 0, -1, o, F.SIT));
+  const o = { x: 0, y: 0, z: 0 }; assert.ok(rayBird(0, 1.3, 5, 0, 0, -1, o)?.head); assert.equal(rayBird(0, 1.3, 5, 0, 0, -1, o, F.SIT), null); assert.ok(rayBird(0, 0.4, 5, 0, 0, -1, o, F.SIT));
   const s = weaponStats('rifle', 0); assert.ok(spreadOf(s, { sit: true }) < spreadOf(s, {}));
   const g = mk(), a = g.join('a'); run(g, 200); const go = (dx, f) => { g.now += 50; g.onMove(a, [a.epoch, a.s.x + dx, a.s.y, a.s.z, 0, 0, 0, f]); }; go(0, F.SIT); assert.ok(a.flags & F.SIT || a.air); for (let i = 0; i < 6; i++) go(i % 2 ? 0.5 : -0.5, F.SIT); assert.ok(!(a.flags & F.SIT)); g.dispose();
 });

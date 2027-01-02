@@ -1,0 +1,13 @@
+// Хедшоти: зона голови має бути там, де голову намальовано. Точки зняті з моделі (висота, вперед).
+import test from 'node:test'; import assert from 'node:assert/strict';
+import { initPhysics, rayBird } from '../shared/physics.js'; import { rayHuman, HUMANS } from '../shared/humans.js'; import { F, weaponStats, PLAIN } from '../shared/config.js'; import { Game } from '../server/game.js'; import { GameState } from '../server/state.js';
+await initPhysics();
+const DRAWN = [['стоїть', 0, 0, 1.13, 0.36], ['цілиться', F.AIM, 0, 1.09, 0.43], ['біжить', F.RUN, 9, 1.05, 0.52], ['сидить', F.SIT, 0, 0.99, 0.2], ['підкат', F.SLIDE, 9, 0.99, 0.03], ['за рогом', F.COVER, 0, 1.29, 0.17], ['клює', F.EAT, 0, 0.38, 0.51], ['висить', F.FLY, 0, 1.3, 0.39], ['летить', F.FLY, 15, 0.93, 0.63]];
+test('голуб: постріл збоку й спереду в намальовану голову — хедшот, куди б він не дивився', () => {
+  for (const [n, f, sp, y, fw] of DRAWN) for (const yaw of [0, 1, 2.5, -2]) { const at = { x: 3, y: 5, z: -4, byaw: yaw, pitch: 0, sp }, X = -Math.sin(yaw), Z = -Math.cos(yaw), hx = at.x + X * fw, hz = at.z + Z * fw; for (const [dx, dz] of [[-Z, X], [Z, -X], [-X, -Z]]) assert.ok(rayBird(hx - dx * 12, at.y + y, hz - dz * 12, dx, 0, dz, at, f)?.head, n + ' ' + yaw); assert.equal(rayBird(at.x - Z * 12, at.y + 0.4, at.z + X * 12, Z, 0, -X, at, f & ~F.EAT).head, false, n + ': тулуб — не голова'); }
+});
+test('людина на бігу: голова попереду ніг', () => { const K = HUMANS[0], at = { x: 0, y: 0, z: 0, fw: 15 }; assert.ok(rayHuman(12, 3.14, -0.73, -1, 0, 0, at, 0, K)?.head); assert.equal(rayHuman(12, 1.8, 0, -1, 0, 0, at, 0, K).head, false); });
+test('сервер: у голову — у 1,6 раза більше, ніж у тіло', () => {
+  const log = [], g = new Game(new GameState(), { maxPlayers: 8, minutes: 5, bots: 0, seed: 11, shaheds: false, cats: false, classes: false }, { emit() {}, tell: (id, t, m) => log.push([t, m]) }), a = g.join('a'), b = g.join('b'); const shot = (y, fw) => { for (const [p, x] of [[a, 0], [b, 12]]) { g.place(p, x, 45, 0); p.prot = 0; p.hist = []; p.vx = p.vz = 0; } b.s.byaw = 0; b.s.pitch = 0; b.flags = F.SIT; a.flags = F.SIT | F.AIM; a.air = false; a.speed = 0; a.next = 0; a.bloom = 0; b.hp = 100; b.armor = 0; a.guns[0].mag = 9; let n = 0; do { b.hp = 100; a.bloom = 0; a.next = 0; a.guns[0].mag = 9; log.length = 0; g.fire(a, [12, y - 0.68, -fw]); } while (!log.some((l) => l[0] === 'hit') && n++ < 30); return log.find((l) => l[0] === 'hit')[1]; };
+  const d = weaponStats('pistol', 0, PLAIN).dmg, head = shot(0.99, 0.22), body = shot(0.35, 0); assert.ok(head.head); assert.equal(body.head, false); assert.ok(Math.abs(head.d / body.d - 1.6) < 0.08, `${head.d} і ${body.d}, пістолет ${d}`); g.dispose();
+});

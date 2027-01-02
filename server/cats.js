@@ -29,7 +29,7 @@ export class Nav {
 export class Cats {
   constructor(game) { this.g = game; this.list = new Map(); this.due = []; }
   clear() { this.list.clear(); this.g.state.cats.clear(); this.nav = this.g.phys && new Nav(this.g.phys, this.g.world.half); this.due = [this.g.now + CAT.firstMs]; }
-  want() { if (this.g.live && (this.g.state.zone < 45 || this.g.now - this.g.t0 < LAST.catsMs)) return 0; return this.g.p.size ? clamp(Math.ceil(this.g.p.size / CAT.perBirds), 1, CAT.max) : 0; }
+  want() { if (this.g.live && (this.g.state.zone < 45 || this.g.now - this.g.t0 < LAST.catsMs)) return 0; return this.g.p.size ? clamp(Math.round(Math.ceil(this.g.p.size / CAT.perBirds) * this.g.lv.wild), 1, Math.round(CAT.max * Math.min(1.2, this.g.lv.wild))) : 0; }
 
   step(dt) {
     const g = this.g, n = this.want(); while (this.list.size + this.due.length < n) this.due.push(g.now + rnd(3000, 9000));
@@ -47,16 +47,18 @@ export class Cats {
   raging(c) { let n = 0; for (const [id, t] of c.foes) if (this.g.now - t > CAT.rage.ms) c.foes.delete(id); else n++; return n >= CAT.rage.foes; }
   cool(c) { return CAT.cooldownMs * (this.raging(c) ? CAT.rage.cooldown : 1); }
   set(c, what, ms = 0) { c.do = what; c.since = this.g.now; c.until = ms ? this.g.now + ms : Infinity; c.path = null; c.goal = null; c.froze = 0; }
-  bird(c) { const q = this.g.p.get(c.target); return q && !q.dead ? q : null; }
+  bird(c) { const q = this.g.p.get(c.target) ?? this.g.rats.list.get(c.target); return q && !q.dead && !q.human ? q : null; }
 
   // кого видно, кого легше зловити: хто клює, сидить або поранений — смачніший
   sense(c) {
     const g = this.g, s = c.s, eye = { x: s.x, y: s.y + 0.95, z: s.z }; let b = null, bs = 1e9;
     for (const q of g.p.values()) {
-      if (q.dead || q.prot > g.now || (c.skip.get(q.id) ?? 0) > g.now) continue; const d = Math.hypot(q.s.x - s.x, q.s.z - s.z), dy = q.s.y - s.y;
+      if (q.dead || q.human || q.held || q.prot > g.now || (c.skip.get(q.id) ?? 0) > g.now) continue; const d = Math.hypot(q.s.x - s.x, q.s.z - s.z), dy = q.s.y - s.y;
       if (d > (q.air ? 12 : CAT.sight) || dy > (q.air ? 4 : CAT.climb) || dy < -4 || !this.inZone(q.s)) continue;
       const eats = q.flags & F.EAT, v = d - (eats ? 10 : 0) - (isLow(q.flags) ? 4 : 0) - (q.hp < 50 ? 4 : 0) - (q.id === c.target ? 5 : 0); if (v < bs && (eats && d < 24 || g.phys.clear(eye, { x: q.s.x, y: q.s.y + 0.7, z: q.s.z }))) { bs = v; b = q; } // як клюють — чує й за рогом
-    } return b;
+    }
+    for (const r of g.rats.list.values()) { const d = Math.hypot(r.s.x - s.x, r.s.z - s.z), v = d + 3 - (r.id === c.target ? 5 : 0); if (d < CAT.rats && v < bs && Math.abs(r.s.y - s.y) < 1.5 && this.inZone(r.s) && (c.skip.get(r.id) ?? 0) < g.now && g.phys.clear(eye, { x: r.s.x, y: r.s.y + 0.5, z: r.s.z })) { bs = v; b = r; } } // щур — теж здобич
+    return b;
   }
   sees(c, q) { return this.g.phys.clear({ x: c.s.x, y: c.s.y + 0.95, z: c.s.z }, { x: q.s.x, y: q.s.y + 0.7, z: q.s.z }); }
 
@@ -64,7 +66,7 @@ export class Cats {
     const g = this.g, s = c.s, now = g.now; if (now - c.hurtT > CAT.regenMs && c.hp < CAT.hp) { c.hp = Math.min(CAT.hp, c.hp + CAT.regen * dt); s.hp = Math.ceil(c.hp / CAT.hp * 100); }
     if (c.air) return this.fly(c, dt); if (c.swipeT > now) { s.mode = CM.SWIPE; return; }
     if (!this.nav.ok(s.x, s.z)) { const p = this.nav.near(s.x, s.z, 9) ?? c.safe; if (p) this.leap(c, p.x, g.phys.floor(p.x, 3, p.z), p.z, 0.45); return; } c.safe = { x: s.x, z: s.z }; // зістрибуємо з машини чи бака
-    if (now > c.look) { c.look = now + 220 + Math.random() * 80; if (c.do !== 'flee' && c.do !== 'ready') { const q = this.sense(c); if (q) { c.seen = now; if (c.do !== 'chase' && (c.target !== q.id || !['stalk'].includes(c.do))) { c.target = q.id; this.set(c, Math.hypot(q.s.x - s.x, q.s.z - s.z) < 6 ? 'chase' : 'stalk'); } } } }
+    if (now > c.look) { c.look = now + 220 + Math.random() * 80; if (c.do !== 'flee' && c.do !== 'ready') { const q = this.sense(c); if (q) { c.seen = now; if (c.do !== 'chase' && (c.target !== q.id || !['stalk'].includes(c.do))) { c.target = q.id; this.set(c, q.rat || Math.hypot(q.s.x - s.x, q.s.z - s.z) < 6 ? 'chase' : 'stalk'); } } } }
     this[c.do](c, dt);
   }
   quit(c, ms = 3500) { if (c.target) c.skip.set(c.target, this.g.now + ms); c.target = null; this.set(c, 'rest', rnd(900, 1800)); }
@@ -102,7 +104,7 @@ export class Cats {
     if (d < 1.6) { c.v = 0; s.mode = CM.STALK; return this.turn(c, q.s.x, q.s.z, dt, 9); }
     if (this.go(c, q.s, CAT.run * (this.raging(c) ? CAT.rage.speed : 1), dt, now - c.hurtT < 2500 && d > 6 ? Math.sin(now * 0.009) * 0.6 : 0) === 'none') this.quit(c);
   }
-  high(c, q) { return q.s.y - c.s.y > (q.air ? 5 : CAT.climb); } // злетів — не дістати
+  high(c, q) { return q.s.y - c.s.y > (q.air ? 5 : CAT.climb) || !!q.rat && !this.nav.ok(q.s.x, q.s.z); } // злетів або щур шмигнув у щілину — не дістати
   flee(c, dt) { c.s.mode = CM.RUN; const r = this.go(c, c.goal, CAT.run * 1.08, dt, Math.sin(this.g.now * 0.008) * 0.45); if (r !== 'way' || this.g.now > c.until) this.set(c, 'rest', rnd(900, 2200)); }
 
   // ---------- рух ----------
@@ -121,16 +123,16 @@ export class Cats {
   pounce(c, q) { const s = c.s, d = Math.hypot(q.s.x - s.x, q.s.y - s.y, q.s.z - s.z), T = 0.28 + d / 24, k = T * 0.7; c.next = this.g.now + this.cool(c) + 350; this.leap(c, q.s.x + clamp(q.vx, -9, 9) * k, q.s.y + (q.air ? 0.2 : 0.1), q.s.z + clamp(q.vz, -9, 9) * k, T, q); }
   swipe(c, q) { const g = this.g; c.next = g.now + this.cool(c); c.swipeT = g.now + 330; c.v = 0; c.s.mode = CM.SWIPE; this.claw(c, q, CAT.swipe); }
   other(c, q) { // у люті перекидається з одного кривдника на іншого
-    if (!this.raging(c)) return; let b = null, bd = 16; for (const id of c.foes.keys()) { const p = this.g.p.get(id); if (!p || p === q || p.dead || p.prot > this.g.now || this.high(c, p)) continue; const d = Math.hypot(p.s.x - c.s.x, p.s.z - c.s.z); if (d < bd && this.sees(c, p)) { bd = d; b = p; } }
+    if (!this.raging(c)) return; let b = null, bd = 16; for (const id of c.foes.keys()) { const p = this.g.p.get(id); if (!p || p === q || p.dead || p.human || p.prot > this.g.now || this.high(c, p)) continue; const d = Math.hypot(p.s.x - c.s.x, p.s.z - c.s.z); if (d < bd && this.sees(c, p)) { bd = d; b = p; } }
     if (b) { c.target = b.id; c.seen = this.g.now; this.set(c, 'chase', CAT.chaseMs); }
   }
-  claw(c, q, dmg) { this.g.emit('claw', { id: c.id, x: q.s.x, y: q.s.y, z: q.s.z }); this.g.hurt(q, dmg * Math.min(1, q.c.hp / 100), null, 'cat', false, 1, { x: c.s.x, z: c.s.z }); this.other(c, q); }
+  claw(c, q, dmg) { if (q.rat) { this.g.rats.hurt(q, 99, null, c); c.target = null; if (!c.air) this.set(c, 'rest', rnd(900, 1800)); return; } this.g.emit('claw', { id: c.id, x: q.s.x, y: q.s.y, z: q.s.z }); this.g.hurt(q, dmg * Math.min(1, q.c.hp / 100), null, 'cat', false, 1, { x: c.s.x, z: c.s.z }); this.other(c, q); }
   fly(c, dt) {
     const s = c.s, a = c.air, P = this.g.phys, lim = this.g.world.half - 1; s.mode = CM.JUMP; a.t += dt;
     for (let i = 0; i < 2; i++) {
       const h = dt / 2, l = Math.hypot(a.vx, a.vz); a.vy -= G * h; if (l > 0.1 && P.ray(s.x, s.y + 0.6, s.z, a.vx / l, 0, a.vz / l, l * h + 0.7) < l * h + 0.7) a.vx = a.vz = 0;
       const top = s.y; s.x = clamp(s.x + a.vx * h, -lim, lim); s.z = clamp(s.z + a.vz * h, -lim, lim); s.y += a.vy * h; const f = P.floor(s.x, top + 0.5, s.z);
-      if (a.q && !a.q.dead && Math.hypot(a.q.s.x - s.x, a.q.s.y - s.y, a.q.s.z - s.z) < CAT.grab && this.g.p.has(a.q.id)) { this.claw(c, a.q, CAT.damage); a.q = null; a.vx *= 0.3; a.vz *= 0.3; }
+      if (a.q && !a.q.dead && Math.hypot(a.q.s.x - s.x, a.q.s.y - s.y, a.q.s.z - s.z) < CAT.grab && (a.q.rat || this.g.p.has(a.q.id))) { this.claw(c, a.q, CAT.damage); a.q = null; a.vx *= 0.3; a.vz *= 0.3; }
       if ((a.vy <= 0 && s.y <= f) || a.t > 3) { s.y = f < -3 ? 0 : f; c.air = null; c.v = Math.min(l, 6); c.path = null; return; }
     }
   }
